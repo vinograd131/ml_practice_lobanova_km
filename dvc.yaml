@@ -5,3 +5,11 @@ stages:
     - src/get_data.py
     outs:
     - data/raw/data.csv
+  prepare:
+    cmd: uv run python -m src.prepare
+    deps:
+    - data/raw/data.csv
+    - src/prepare.py
+    outs:
+    - data/processed/test.csv
+    - data/processed/train.csv

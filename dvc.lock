@@ -12,3 +12,23 @@ stages:
       hash: md5
       md5: ee29c9ee9ea60654b5bb0a161c0a473d
       size: 533230
+  prepare:
+    cmd: uv run python -m src.prepare
+    deps:
+    - path: data/raw/data.csv
+      hash: md5
+      md5: ee29c9ee9ea60654b5bb0a161c0a473d
+      size: 533230
+    - path: src/prepare.py
+      hash: md5
+      md5: 5cc6e941cfe7f5930d027647f1b23808
+      size: 1532
+    outs:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: 1527d8d9ddd82ea852aee0b0d4478428
+      size: 107404
+    - path: data/processed/train.csv
+      hash: md5
+      md5: cdaf7ff63836e76fa05d169ea4251196
+      size: 426696
