@@ -26,6 +26,10 @@ def clean_data(df: pd.DataFrame) -> pd.DataFrame:
     cleaned = df.copy()
     # В исходных данных у одной колонки в конце имени стоит табуляция
     cleaned.columns = cleaned.columns.str.strip()
+    cleaned["Total approved units"] = (
+        cleaned["Curricular units 1st sem (approved)"]
+        + cleaned["Curricular units 2nd sem (approved)"]
+    )
     return cleaned
 
 
