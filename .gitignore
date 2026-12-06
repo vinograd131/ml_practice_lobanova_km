@@ -4,3 +4,5 @@ artifacts/
 .env
 __pycache__/
 .idea/
+mlflow.db
+mlruns/
