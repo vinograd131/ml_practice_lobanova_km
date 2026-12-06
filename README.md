@@ -116,6 +116,25 @@ uv run python -m src.train
 | LogisticRegression | 0.768 | 0.683 |
 | Baseline (most frequent) | 0.499 | 0.222 |
 
+## Эксперименты (MLflow)
+
+Скрипт `src/experiments.py` на подготовленных данных `data-v2`
+(`data/processed/train.csv` и `test.csv`) обучает три модели и записывает их в
+локальный MLflow (`mlflow.db` + `mlruns/`, в Git не хранятся):
+
+- `baseline` — `StandardScaler` + `LogisticRegression`;
+- `logreg_balanced` — то же с `class_weight="balanced"`;
+- `hist_gb` — `HistGradientBoostingClassifier`.
+
+```powershell
+uv run python -m src.experiments
+uv run mlflow ui --backend-store-uri sqlite:///mlflow.db
+```
+
+В каждом run есть параметры, метрики (5-fold CV на train и метрики на test),
+модель и теги: версия данных, md5 файлов train/test и Git commit.
+Описание экспериментов и выбор модели — в [reports/hw-3.md](reports/hw-3.md).
+
 ## Структура проекта
 
 ```
@@ -124,7 +143,8 @@ uv run python -m src.train
 │   ├── __init__.py
 │   ├── get_data.py          # загрузка и проверка датасета
 │   ├── prepare.py           # подготовка и разбиение на train/test
-│   └── train.py             # обучение и сохранение артефактов
+│   ├── train.py             # обучение и сохранение артефактов
+│   └── experiments.py       # сравнение моделей с трекингом в MLflow
 ├── data/
 │   ├── README.md            # описание источника, признаков и Target
 │   ├── raw/                 # исходные данные (управляются DVC)
@@ -132,7 +152,8 @@ uv run python -m src.train
 ├── artifacts/               # model.pkl, metrics.json, после отработки train.py
 ├── reports/
 │   ├── hw-1.md              # отчёт по ДЗ 1
-│   └── hw-2.md              # отчёт по ДЗ 2
+│   ├── hw-2.md              # отчёт по ДЗ 2
+│   └── hw-3.md              # отчёт по ДЗ 3
 ├── dvc.yaml                 # описание DVC-пайплайна (get_data -> prepare)
 ├── dvc.lock                 # зафиксированные хеши данных и этапов
 ├── pyproject.toml           # зависимости и настройки Ruff
