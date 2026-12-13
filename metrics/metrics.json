@@ -1,0 +1,8 @@
+{
+  "accuracy": 0.7672,
+  "f1_macro": 0.704,
+  "balanced_accuracy": 0.6969,
+  "f1_Dropout": 0.7624,
+  "f1_Enrolled": 0.4916,
+  "f1_Graduate": 0.8581
+}

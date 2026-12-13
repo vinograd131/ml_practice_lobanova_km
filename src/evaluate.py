@@ -37,6 +37,7 @@ def main(log: logging.Logger) -> None:
     METRICS_PATH.parent.mkdir(parents=True, exist_ok=True)
     with METRICS_PATH.open("w", encoding="utf-8") as f:
         json.dump(metrics, f, indent=2)
+        f.write("\n")
     log.info("метрики на test (%d строк): %s", len(df), metrics)
 
 

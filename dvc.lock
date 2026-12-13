@@ -19,10 +19,19 @@ stages:
       hash: md5
       md5: ee29c9ee9ea60654b5bb0a161c0a473d
       size: 533230
+    - path: src/common.py
+      hash: md5
+      md5: b5c2ef2a5a401e56513599bc274089c0
+      size: 1522
     - path: src/prepare.py
       hash: md5
-      md5: bcbebd5f470b8c5844d89b757baa9bc2
-      size: 1745
+      md5: e27d760240fb4be6d6d2dac570100bb9
+      size: 1652
+    params:
+      params.yaml:
+        prepare:
+          test_size: 0.2
+          random_state: 42
     outs:
     - path: data/processed/test.csv
       hash: md5
@@ -32,3 +41,56 @@ stages:
       hash: md5
       md5: 1a5d0b16b8bd872fd332b11dd3fb1ac8
       size: 435768
+  train:
+    cmd: uv run python -m src.train
+    deps:
+    - path: data/processed/train.csv
+      hash: md5
+      md5: 1a5d0b16b8bd872fd332b11dd3fb1ac8
+      size: 435768
+    - path: src/common.py
+      hash: md5
+      md5: b5c2ef2a5a401e56513599bc274089c0
+      size: 1522
+    - path: src/train.py
+      hash: md5
+      md5: 89a1b6784c48cbd4d00f11c9e30fa107
+      size: 1213
+    params:
+      params.yaml:
+        train:
+          random_state: 42
+          model:
+            learning_rate: 0.05
+            max_iter: 300
+            max_depth: 4
+            l2_regularization: 1.0
+    outs:
+    - path: models/model.pkl
+      hash: md5
+      md5: fcb09659782163d3d2ae866726d5e3cb
+      size: 1288716
+  evaluate:
+    cmd: uv run python -m src.evaluate
+    deps:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: 51e742ffa0ae2f3233453db4bf20f09c
+      size: 109682
+    - path: models/model.pkl
+      hash: md5
+      md5: fcb09659782163d3d2ae866726d5e3cb
+      size: 1288716
+    - path: src/common.py
+      hash: md5
+      md5: b5c2ef2a5a401e56513599bc274089c0
+      size: 1522
+    - path: src/evaluate.py
+      hash: md5
+      md5: 1e86cd25254307f037fb7e7e94dcb083
+      size: 1618
+    outs:
+    - path: metrics/metrics.json
+      hash: md5
+      md5: d33b5ee450becb4700eb504c96ddebca
+      size: 159
