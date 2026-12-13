@@ -1,0 +1,12 @@
+prepare:
+  test_size: 0.2
+  random_state: 42
+
+train:
+  random_state: 42
+  # гиперпараметры HistGradientBoostingClassifier (лучшая модель из ДЗ 3)
+  model:
+    learning_rate: 0.05
+    max_iter: 300
+    max_depth: 4
+    l2_regularization: 1.0
