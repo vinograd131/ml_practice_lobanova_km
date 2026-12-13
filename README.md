@@ -4,8 +4,8 @@
 академическим признакам студента модель предсказывает исход обучения: отчислится
 (`Dropout`), продолжит учиться (`Enrolled`) или выпустится (`Graduate`).
 
-Модель: `StandardScaler` + `LogisticRegression` (scikit-learn), для сравнения
-используется baseline `DummyClassifier`, который всегда предсказывает самый частый класс.
+Модель: `HistGradientBoostingClassifier` (scikit-learn), выбрана по результатам
+сравнения в MLflow (см. [reports/hw-3.md](reports/hw-3.md)).
 
 ## Данные
 
@@ -50,21 +50,28 @@ uv run python -m src.get_data
 не хранятся в Git: они версионируются с помощью DVC (удалённое хранилище
 `gdrive_remote`, теги `data-v1` и `data-v2`).
 
-## Пайплайн данных (DVC)
+## Пайплайн (DVC)
 
-В `dvc.yaml` описаны два этапа подготовки данных:
+В `dvc.yaml` описаны четыре этапа:
 
 1. `get_data` (`src/get_data.py`) — загрузка и валидация `data/raw/data.csv`;
-2. `prepare` (`src/prepare.py`) — очистка имён колонок, генерация признака
-   `Total approved units` (в `data-v2`) и стратифицированное разбиение на
-   `data/processed/train.csv` и `data/processed/test.csv`.
+2. `prepare` (`src/prepare.py`) — очистка имён колонок, признак
+   `Total approved units` и стратифицированное разбиение на
+   `data/processed/train.csv` и `data/processed/test.csv`;
+3. `train` (`src/train.py`) — обучение модели, `models/model.pkl`;
+4. `evaluate` (`src/evaluate.py`) — метрики на test, `metrics/metrics.json`.
 
-Воспроизвести пайплайн с нуля или подтянуть данные из remote:
+Параметры разбиения и гиперпараметры модели лежат в `params.yaml`. DVC
+перезапускает только те этапы, чьи данные, код или параметры изменились.
+Логи этапов пишутся в консоль и в `logs/pipeline.log`.
 
 ```powershell
-uv run dvc repro
-uv run dvc pull
+uv run dvc repro            # весь пайплайн
+uv run dvc metrics show     # метрики модели
+uv run dvc pull             # подтянуть данные из remote
 ```
+
+Подробнее, с примерами пересчёта и обработки ошибок, — в [reports/hw-4.md](reports/hw-4.md).
 
 ## Проверка кода
 
@@ -92,29 +99,13 @@ uv run ruff check .
 uv run ruff format --check .
 ```
 
-## Обучение
+## Результат
 
-```powershell
-uv run python -m src.train
-```
+Метрики на тестовой выборке (`metrics/metrics.json`, воспроизводятся `dvc repro`):
 
-Скрипт читает `data/raw/data.csv`, делит данные на train/test (80/20, со
-стратификацией по классам, `random_state=42`), обучает модель и baseline и
-сохраняет:
-
-- `artifacts/model.pkl` это обученный пайплайн, сериализованный через `pickle`;
-- `artifacts/metrics.json` это метрики `accuracy`, `f1_macro` на тестовой выборке
-  для модели и baseline, время запуска, размеры выборок и параметры.
-
-Артефакты пересоздаются при каждом запуске и не хранятся в Git. Если данных нет,
-скрипт попросит сначала запустить `src.get_data`.
-
-Ожидаемый результат (из-за фиксированного `random_state` он одинаков между запусками):
-
-| Модель | accuracy | f1_macro |
-|---|---|---|
-| LogisticRegression | 0.768 | 0.683 |
-| Baseline (most frequent) | 0.499 | 0.222 |
+| accuracy | f1_macro | balanced_accuracy | f1_Enrolled |
+|---|---|---|---|
+| 0.767 | 0.704 | 0.697 | 0.492 |
 
 ## Эксперименты (MLflow)
 
@@ -141,20 +132,25 @@ uv run mlflow ui --backend-store-uri sqlite:///mlflow.db
 .
 ├── src/
 │   ├── __init__.py
+│   ├── common.py            # параметры и логирование этапов
 │   ├── get_data.py          # загрузка и проверка датасета
 │   ├── prepare.py           # подготовка и разбиение на train/test
-│   ├── train.py             # обучение и сохранение артефактов
+│   ├── train.py             # обучение модели
+│   ├── evaluate.py          # оценка модели на test
 │   └── experiments.py       # сравнение моделей с трекингом в MLflow
 ├── data/
 │   ├── README.md            # описание источника, признаков и Target
 │   ├── raw/                 # исходные данные (управляются DVC)
 │   └── processed/           # подготовленные train/test (управляются DVC)
-├── artifacts/               # model.pkl, metrics.json, после отработки train.py
+├── models/                  # model.pkl (управляется DVC)
+├── metrics/                 # metrics.json (в Git)
 ├── reports/
 │   ├── hw-1.md              # отчёт по ДЗ 1
 │   ├── hw-2.md              # отчёт по ДЗ 2
-│   └── hw-3.md              # отчёт по ДЗ 3
-├── dvc.yaml                 # описание DVC-пайплайна (get_data -> prepare)
+│   ├── hw-3.md              # отчёт по ДЗ 3
+│   └── hw-4.md              # отчёт по ДЗ 4
+├── dvc.yaml                 # DVC-пайплайн: get_data -> prepare -> train -> evaluate
+├── params.yaml              # параметры разбиения и модели
 ├── dvc.lock                 # зафиксированные хеши данных и этапов
 ├── pyproject.toml           # зависимости и настройки Ruff
 ├── uv.lock                  # зафиксированные версии зависимостей
